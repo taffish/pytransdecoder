@@ -1,0 +1,11 @@
+# CPython 3.12, Linux. For binary packages the hashes cover aarch64 and x86_64.
+pytransdecoder==0.4.1 \
+    --hash=sha256:61366e8f317430f52fbec4bf778de38f9e61535c081be687c0180f8e9aa9ae5c
+biopython==1.85 \
+    --hash=sha256:e54e495239e623660ad367498c2f7a1a294b1997ba603f2ceafb36fd18f0eba6 \
+    --hash=sha256:d024ad48997ad53d53a77da24b072aaba8a550bd816af8f2e7e606a9918a3b43
+numpy==2.2.6 \
+    --hash=sha256:f2618db89be1b4e05f7a1a847a9c1c0abd63e63a1607d892dd54668dd92faf87 \
+    --hash=sha256:fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249
+tqdm==4.67.1 \
+    --hash=sha256:26445eca388f82e72884e0d580d5464cd801a3ea01e63e5601bdff9ba6a48de2

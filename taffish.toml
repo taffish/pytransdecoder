@@ -1,0 +1,48 @@
+[package]
+name = "pytransdecoder"
+kind = "tool"
+version = "0.4.1"
+release = 1
+license = "Apache-2.0"
+main = "src/main.taf"
+
+[repository]
+url = "https://github.com/taffish/pytransdecoder"
+
+[command]
+name = "taf-pytransdecoder"
+
+[runtime]
+pipe = true
+command_mode = true
+
+[container]
+image = "ghcr.io/taffish/pytransdecoder:0.4.1-r1"
+dockerfile = "docker/Dockerfile"
+build_platforms = "linux/amd64,linux/arm64"
+
+[meta]
+domain = "bio"
+categories = ["transcriptomics", "genome-annotation", "orf-prediction"]
+keywords = ["PyTransDecoder", "TransDecoder", "ORF", "transcripts", "GFF3", "BED", "Python"]
+description = "PyTransDecoder identifies candidate coding regions in transcript sequences and maps them to genome coordinates."
+
+[upstream]
+name = "PyTransDecoder"
+type = "github"
+repo = "TransDecoder/PyTransDecoder"
+homepage = "https://github.com/TransDecoder/PyTransDecoder"
+repository = "https://github.com/TransDecoder/PyTransDecoder"
+release_url = "https://github.com/TransDecoder/PyTransDecoder/releases/tag/v0.4.1"
+downloads = "https://github.com/TransDecoder/PyTransDecoder/releases/download/v0.4.1/pytransdecoder-0.4.1-py3-none-any.whl"
+version = "0.4.1"
+commit = "9586ea42f305989bcf3cda6682b7a74e17ad7329"
+license = "BSD-3-Clause"
+watch = "tags"
+strip_prefix = "v"
+
+[smoke]
+backend = "docker"
+timeout = 120
+exist = ["pyTransdecoder", "pytransdecoder", "python3", "diamond", "makeblastdb", "blastp", "hmmpress", "hmmsearch", "gffread", "samtools"]
+test = ["python3 /opt/taffish/check.py full"]
