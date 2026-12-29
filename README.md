@@ -1,10 +1,40 @@
-# PyTransDecoder for TAFFISH
+# PyTransDecoder
 
-`taf-pytransdecoder` runs [PyTransDecoder 0.4.1](https://github.com/TransDecoder/PyTransDecoder/releases/tag/v0.4.1). It identifies candidate coding regions in transcripts and can map them to genome coordinates. The Python package and the Perl package `taf-transdecoder` have separate commands and can coexist.
+PyTransDecoder identifies candidate coding regions in transcripts and can map them to genomic coordinates.
 
-## Install and check the command
+> If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
 
-For the indexed release, install the exact packaging version with TAFFISH. To try an unpublished checkout instead, run `taf install --from .` at the project root.
+**TAFFISH Tool** · `pytransdecoder` · `0.4.1-r1` · [Upstream](https://github.com/TransDecoder/PyTransDecoder) · [TAFFISH Hub](https://taffish.github.io/en/apps/pytransdecoder/0.4.1-r1/)
+
+**[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
+
+## Installation
+
+New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
+
+Container platforms: `linux/amd64`, `linux/arm64`.
+
+```sh
+taf update
+taf install pytransdecoder 0.4.1-r1
+```
+
+## Quick Start
+
+Use Python 3 on the host in a fresh writable directory; the artificial `toy.fa` checks file handling only.
+
+```sh
+python3 -c 'print(">toy\nATG" + "GCTAACTTTGAA" * 80 + "TAA")' > toy.fa
+taf-pytransdecoder-v0.4.1-r1 -t toy.fa -S --complete-orfs-only -O demo
+```
+
+Look for `demo/toy.fa.transdecoder.{gff3,bed,pep,cds}` and the `toy.p1` identifier.
+
+## Usage
+
+### Install and check the command
+
+For the indexed release, install the exact packaging version with TAFFISH. To test a local checkout instead, run `taf install --from .` at the project root.
 
 ```sh
 taf install pytransdecoder 0.4.1-r1
@@ -26,7 +56,7 @@ The versioned command pins this release. Examples below assume the short command
 
 Use the exact option spellings shown by each program's help. Only some options accept both underscores and dashes. For the phase CLI version use `pytransdecoder --version`. In 0.4.1, `pytransdecoder longorfs --version` alone exits 2 because it also requires `-t`.
 
-## A local file check
+### A local file check
 
 Use a fresh writable directory and Python 3 on the host. This artificial example checks file handling. Its periodic pattern is unsuitable for training a preset.
 
@@ -39,7 +69,28 @@ taf-pytransdecoder pytransdecoder predict -t toy.fa -O phases
 
 Check `demo/toy.fa.transdecoder.{gff3,bed,pep,cds}` and the corresponding four files under `phases`. In this check the ID is `toy.p1`, the GFF3 span is 1–966 and the BED span is 0–966. The working files and prediction checkpoints live in `toy.fa.transdecoder_dir/` under the selected output directory. Without `-O` they and the final files go to the current directory. Keep the input, genetic code and output directory consistent between separate phases. Use a plain FASTA with unique first words in its headers. Upstream warns that training on fewer than about 1,000 transcripts may be unreliable.
 
-## Inputs, dependencies and writes
+### Safe repeats and shell arguments
+
+Keep original inputs, previous work directories and failure logs separate. Use a new output directory for every independent run. Work paths use the input basename. If checkpoints survive a changed input or missing output, a full run or `predict` may exit successfully while retaining old results or failing to recreate files. Start both phases over in a new directory after changes or failures. Verify all result IDs and sizes. `longorfs`, `build-preset` and `genome-map` can overwrite files.
+
+The following risks apply to both the full `pyTransdecoder` pipeline and `pytransdecoder predict`.
+
+* **Training.** With no eligible ORFs, prediction can fail with `division by zero`. Even when phase 1 found candidates, `--top-orfs-train 0` (`-T 0`) causes the same error and exit 1 if local training runs without a preset or a reusable training checkpoint. An empty preset name still selects local training. Phase 1 files remain on disk. Check them, keep incomplete results separate and use the default count or a positive value on a fresh run. A loaded preset supplies its own training data. Old checkpoints can mask the error.
+* **Start refinement.** If execution reaches local start model training without a preset, it can delete an existing `start_refinement.kozak.SKIPPED` in the work directory before the final files are written. The program may write a new marker or leave it absent even on success. Preserve the old directory before rerunning. A loaded preset, `--no-refine-starts` or a refinement checkpoint can bypass this step.
+
+TAFFISH 0.13.0 compiles the argument text into a shell command. Normal host quoting alone can split values containing spaces. Use simple trusted names and inspect `taf-pytransdecoder --compile -t toy.fa`. For POSIX shells on this version, `taf-pytransdecoder -t "'input spaces.fa'" -O "'output spaces'"` preserves inner quotes. Avoid shell metacharacters and untrusted values.
+
+### TAFFISH help
+
+```sh
+taf-pytransdecoder-v0.4.1-r1 --help
+```
+
+See [this release on TAFFISH Hub](https://taffish.github.io/en/apps/pytransdecoder/0.4.1-r1/) for the original help and, where available, structured guides, parameters and command previews.
+
+## Inputs and Outputs
+
+### Inputs, dependencies and writes
 
 * **Presets.** Select a model explicitly with `--preset`. The wheel contains `apicomplexan`, `ciliate`, `fungus`, `green_alga`, `insect`, `mammal` and `plant`. Each includes `preset.json`, `kozak.tsv`, `hexamer.scores.gz`, `thresholds.tsv.gz` and `training_orfs.cds.gz`. Read the model's metadata for provenance and genetic code, and match `-G`. A local directory with `preset.json` takes priority over a same-named bundled preset. Pass the intended directory explicitly or work away from a conflicting name.
 * **Custom presets.** Start with a completed non-preset run. For a run on `mock.fa` under `mock/`, use `taf-pytransdecoder pytransdecoder build-preset -t mock.fa --run-dir mock --name toy --source artificial -o toy-model`. Use a new destination. Verify that `thresholds.tsv.gz` has data rows, then test a fresh read, for example `taf-pytransdecoder -t toy.fa --preset toy-model -O using-model`. With no eligible training data the writer can return success with a header-only table. The next prediction can fail with `list index out of range`.
@@ -51,18 +102,19 @@ Check `demo/toy.fa.transdecoder.{gff3,bed,pep,cds}` and the corresponding four f
 
 These are project-specific inputs. Mount your own files under their applicable data terms. The wrapper provides no database downloader. All seven preset sets come with the wheel. The tested file paths run offline once the image is present. The image sets `BLAST_USAGE_REPORT=false` to disable [BLAST usage reporting](https://www.ncbi.nlm.nih.gov/books/NBK569858/).
 
-## Safe repeats and shell arguments
+## Technical Details
 
-Keep original inputs, previous work directories and failure logs separate. Use a new output directory for every independent run. Work paths use the input basename. If checkpoints survive a changed input or missing output, a full run or `predict` may exit successfully while retaining old results or failing to recreate files. Start both phases over in a new directory after changes or failures. Verify all result IDs and sizes. `longorfs`, `build-preset` and `genome-map` can overwrite files.
+Release: [v0.4.1-r1](https://github.com/taffish/pytransdecoder/tree/v0.4.1-r1) · [Package manifest](https://github.com/taffish/pytransdecoder/blob/7b137194a1e98f10173f4c78c4f4669c07aa3abb/taffish.toml) · Image: `ghcr.io/taffish/pytransdecoder:0.4.1-r1`
 
-The following risks apply to both the full `pyTransdecoder` pipeline and `pytransdecoder predict`.
+<details>
+<summary>Package overview</summary>
 
-* **Training.** With no eligible ORFs, prediction can fail with `division by zero`. Even when phase 1 found candidates, `--top-orfs-train 0` (`-T 0`) causes the same error and exit 1 if local training runs without a preset or a reusable training checkpoint. An empty preset name still selects local training. Phase 1 files remain on disk. Check them, keep incomplete results separate and use the default count or a positive value on a fresh run. A loaded preset supplies its own training data. Old checkpoints can mask the error.
-* **Start refinement.** If execution reaches local start model training without a preset, it can delete an existing `start_refinement.kozak.SKIPPED` in the work directory before the final files are written. The program may write a new marker or leave it absent even on success. Preserve the old directory before rerunning. A loaded preset, `--no-refine-starts` or a refinement checkpoint can bypass this step.
+`taf-pytransdecoder` runs [PyTransDecoder 0.4.1](https://github.com/TransDecoder/PyTransDecoder/releases/tag/v0.4.1). It identifies candidate coding regions in transcripts and can map them to genome coordinates. The Python package and the Perl package `taf-transdecoder` have separate commands and can coexist.
 
-TAFFISH 0.13.0 compiles the argument text into a shell command. Normal host quoting alone can split values containing spaces. Use simple trusted names and inspect `taf-pytransdecoder --compile -t toy.fa`. For POSIX shells on this version, `taf-pytransdecoder -t "'input spaces.fa'" -O "'output spaces'"` preserves inner quotes. Avoid shell metacharacters and untrusted values.
+</details>
 
-## Backends and paths
+<details>
+<summary>Backends and paths</summary>
 
 The native file checks used the following combinations. Select an engine through `TAFFISH_CONTAINER_BACKEND`. Keep results in a writable working directory. For external data set the corresponding variable to the example value, substituting your directory, then refer to the files under `/data`.
 
@@ -74,7 +126,10 @@ The native file checks used the following combinations. Select an engine through
 
 Docker uses the caller's UID and GID. Podman also uses `keep-id`. Apptainer runs a read-only SIF as the caller. A virtual machine must be able to see the chosen host path.
 
-## Build and redistribution
+</details>
+
+<details>
+<summary>Build and redistribution</summary>
 
 Packaging release `0.4.1-r1` uses the unmodified wheel from [upstream commit 9586ea4](https://github.com/TransDecoder/PyTransDecoder/tree/9586ea42f305989bcf3cda6682b7a74e17ad7329). Its SHA-256 is `61366e8f317430f52fbec4bf778de38f9e61535c081be687c0180f8e9aa9ae5c`. The [Dockerfile](docker/Dockerfile) pins the two-platform Python 3.12 base and installs [hash-locked wheels](docker/requirements.txt). Signed Debian trixie packages can change. For each image see `/opt/taffish/wheels.json` and `/opt/taffish/debian.tsv` for the exact downloads and installed package inventory.
 
@@ -82,3 +137,15 @@ Packaging release `0.4.1-r1` uses the unmodified wheel from [upstream commit 958
 * Keep the Python, Biopython, NumPy and bundled library notices in the image. The [tqdm notice](LICENSE-tqdm) identifies MPL 2.0 and MIT components. Obtain its matching source from [tqdm 4.67.1](https://pypi.org/project/tqdm/4.67.1/#files).
 * The NumPy 2.2.6 wheels in the tested images include libraries outside the Debian inventory. The matching source packages are [gcc-libraries-8.3.1-2.1.1.el7.src.rpm](https://vault.centos.org/7.9.2009/os/Source/SPackages/gcc-libraries-8.3.1-2.1.1.el7.src.rpm) for `libgfortran` on amd64 and arm64, and [gcc-4.8.5-44.el7.src.rpm](https://vault.centos.org/7.9.2009/os/Source/SPackages/gcc-4.8.5-44.el7.src.rpm) for `libquadmath` on amd64 only. Verify the libraries and source availability for each rebuild before redistribution.
 * Preserve `/usr/share/doc/*/copyright` and `/usr/share/common-licenses/`. DIAMOND and HMMER include GPL-covered components. When redistributing the image, provide free access to the complete corresponding sources, including Debian patches. Use source package and version from columns 3 and 4 of `/opt/taffish/debian.tsv` to locate them in the [Debian snapshot archive](https://snapshot.debian.org/), including [DIAMOND](https://snapshot.debian.org/package/diamond-aligner/2.1.11-2/) and [HMMER](https://snapshot.debian.org/package/hmmer/3.4%2Bdfsg-2/) for the tested builds. Retain the separate notices for BLAST+, gffread, samtools and their libraries.
+
+</details>
+
+## License and Citation
+
+TAFFISH packaging: `Apache-2.0`.
+
+Upstream license information: BSD-3-Clause.
+
+### Citing TAFFISH
+
+Han K et al. [TAFFISH: shell-native command-level reproducibility for bioinformatics](https://doi.org/10.1093/bioinformatics/btag825). *Bioinformatics*. 2026;42(12):btag825.
