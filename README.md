@@ -8,6 +8,15 @@ PyTransDecoder identifies candidate coding regions in transcripts and can map th
 
 **[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
+## What's Included
+
+PyTransDecoder 0.4.1 has two case-sensitive entry points and includes model presets.
+
+- `pyTransdecoder` runs the full pipeline by default.
+- `pytransdecoder` exposes individual subcommands for ORF discovery, prediction, preset creation and genome mapping.
+
+Search databases are external. Use a fresh work directory because checkpoints can hide failed or stale results. An incomplete HMM index can trigger replacement of all four index files.
+
 ## Installation
 
 New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
